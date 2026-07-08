@@ -42,6 +42,9 @@ type PlanItem struct {
 	SHA256       string `json:"sha256,omitempty"`
 	Size         int64  `json:"size"`
 	AcceptRanges bool   `json:"acceptRanges"`
+	// XetHash is the xet content hash (hex) when the file is xet-backed; empty
+	// otherwise. Consumed by the build-tag-gated xet download path.
+	XetHash string `json:"xetHash,omitempty"`
 	// Subdir holds the matched filter (if any) used when --append-filter-subdir is set.
 	Subdir string `json:"subdir,omitempty"`
 }
@@ -173,6 +176,7 @@ func scanRepo(ctx context.Context, httpc *http.Client, token string, job Job, cf
 			SHA256:       sha,
 			Size:         size,
 			AcceptRanges: acceptRanges,
+			XetHash:      n.XetHash, // empty when the file is not xet-backed
 			Subdir:       matchedFilter, // empty when no filter matched
 		})
 		return nil

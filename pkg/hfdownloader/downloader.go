@@ -301,12 +301,31 @@ LOOP:
 			itForIO := it
 			itForIO.RelativePath = finalRel
 
-			// Choose single/multipart path
 			var dlErr error
-			if it.Size >= thresholdBytes && it.AcceptRanges {
-				dlErr = downloadMultipart(fileCtx, httpc, cfg.Token, job, cfg, itForIO, dst, emit)
-			} else {
-				dlErr = downloadSingle(fileCtx, httpc, cfg.Token, job, cfg, itForIO, dst, emit)
+
+			// Prefer xet reconstruction when the file is xet-backed and xet was
+			// compiled in (-tags xet). On a non-cancellation error, warn and
+			// fall through to the HTTP path; on cancellation, propagate.
+			usedXet := false
+			if xetEnabled && it.XetHash != "" {
+				if xerr := downloadXet(fileCtx, cfg, job, itForIO, plan.Commit, dst, emit); xerr == nil {
+					usedXet = true
+				} else if fileCtx.Err() != nil {
+					dlErr = fileCtx.Err()
+					usedXet = true // don't fall back on cancellation
+				} else {
+					emit(ProgressEvent{Level: "warn", Event: "warning",
+						Message: fmt.Sprintf("xet download failed for %s, falling back to http: %v", finalRel, xerr)})
+				}
+			}
+
+			// Choose single/multipart path
+			if !usedXet {
+				if it.Size >= thresholdBytes && it.AcceptRanges {
+					dlErr = downloadMultipart(fileCtx, httpc, cfg.Token, job, cfg, itForIO, dst, emit)
+				} else {
+					dlErr = downloadSingle(fileCtx, httpc, cfg.Token, job, cfg, itForIO, dst, emit)
+				}
 			}
 			if dlErr != nil {
 				select {

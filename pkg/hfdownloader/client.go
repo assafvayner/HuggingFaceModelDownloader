@@ -33,6 +33,9 @@ type hfNode struct {
 	Size   int64      `json:"size,omitempty"`
 	LFS    *hfLfsInfo `json:"lfs,omitempty"`
 	Sha256 string     `json:"sha256,omitempty"`
+	// XetHash is the xet content hash (hex) for xet-backed files. The tree API
+	// returns it top-level by default; empty when the file is not on xet.
+	XetHash string `json:"xetHash,omitempty"`
 }
 
 // hfLfsInfo contains LFS metadata for large files.

@@ -1,6 +1,7 @@
 # Build artifacts
 /hfdownloader
 /hfdownloader.exe
+/hfdownloader-xet
 /output/
 
 # Downloaded models/data
